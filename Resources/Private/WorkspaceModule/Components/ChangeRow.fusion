@@ -1,0 +1,28 @@
+prototype(CodeQ.WorkspaceReview:ChangeRow) < prototype(Neos.Fusion:Component) {
+  change = ${{}}
+  anchor = ''
+
+  renderer = afx`
+    <tr
+      tabindex="-1"
+      class="neos-change"
+      data-review-node={props.change.aggregateId}
+      data-nodepath={props.change.aggregateId}
+      data-review-modified={props.change.lastModifiedTimestamp}
+    >
+      <td class="check neos-priority1"></td>
+      <td id={'change-' + props.change.aggregateId + '-' + props.anchor}>
+        <Neos.Fusion:DataStructure
+          @path="attributes.class"
+          general="neos-content-change"
+          deleted={props.change.isRemoved ? 'legend-deleted' : ''}
+          created={props.change.isNew ? 'legend-created' : ''}
+          moved={props.change.isMoved ? 'legend-moved' : ''}
+          hidden={props.change.isHidden ? 'legend-hidden' : ''}
+        />
+        <CodeQ.WorkspaceReview:ChangeCard change={props.change}/>
+      </td>
+      <td class="neos-action"></td>
+    </tr>
+  `
+}

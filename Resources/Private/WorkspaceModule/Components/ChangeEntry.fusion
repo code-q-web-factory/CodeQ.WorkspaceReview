@@ -1,0 +1,52 @@
+prototype(CodeQ.WorkspaceReview:ChangeEntry) < prototype(Neos.Fusion:Component) {
+  entry = ${{}}
+
+  @private {
+    type = ${props.entry.type}
+    isPair = ${private.type == 'value' || private.type == 'link' || private.type == 'formatting'}
+  }
+
+  renderer = afx`
+    <div class={'codeq-review-property codeq-review-property--' + private.type}>
+      <div @if={props.entry.propertyLabel} class="codeq-review-property__label">{String.htmlSpecialChars(props.entry.propertyLabel)}</div>
+      <div class="codeq-review-property__value">
+        <div @if={props.entry.detail} class="codeq-review-property__detail">{String.htmlSpecialChars(props.entry.detail)}</div>
+        <div @if={private.type == 'text'} class="codeq-review-text" data-review-text={props.entry.changedText}>
+          {props.entry.diffHtml}<template data-review-diff>{props.entry.diffHtmlFull}</template>
+        </div>
+        <Neos.Fusion:Fragment @if={private.isPair}>
+          <span class="codeq-review-pill codeq-review-pill--old">{String.htmlSpecialChars(props.entry.original)}</span>
+          <i class="fas fa-long-arrow-alt-right codeq-review-arrow"></i>
+          <span class="codeq-review-pill codeq-review-pill--new">{String.htmlSpecialChars(props.entry.changed)}</span>
+        </Neos.Fusion:Fragment>
+        <div @if={private.type == 'image'} class="codeq-review-media">
+          <Neos.Fusion:Fragment @if={props.entry.original}>
+            <div class="codeq-review-media__item codeq-review-media__item--old">
+              <Neos.Neos:ImageTag asset={props.entry.original} allowCropping={false} maximumWidth={400} maximumHeight={400} alt=""/>
+            </div>
+            <i class="fas fa-long-arrow-alt-right codeq-review-arrow"></i>
+          </Neos.Fusion:Fragment>
+          <div class="codeq-review-media__item codeq-review-media__item--new">
+            <Neos.Neos:ImageTag @if={props.entry.changed} asset={props.entry.changed} allowCropping={false} maximumWidth={400} maximumHeight={400} alt=""/>
+            <span @if={!props.entry.changed} class="codeq-review-note">–</span>
+          </div>
+        </div>
+        <div @if={private.type == 'asset'} class="codeq-review-media">
+          <Neos.Fusion:Fragment @if={props.entry.original}>
+            <div class="codeq-review-media__item codeq-review-media__item--old">
+              <del><Neos.Fusion:Link.Resource href.resource={props.entry.original.resource}>{String.htmlSpecialChars(props.entry.original.resource.filename)}</Neos.Fusion:Link.Resource></del>
+            </div>
+            <i class="fas fa-long-arrow-alt-right codeq-review-arrow"></i>
+          </Neos.Fusion:Fragment>
+          <div class="codeq-review-media__item codeq-review-media__item--new">
+            <ins @if={props.entry.changed}><Neos.Fusion:Link.Resource href.resource={props.entry.changed.resource}>{String.htmlSpecialChars(props.entry.changed.resource.filename)}</Neos.Fusion:Link.Resource></ins>
+          </div>
+        </div>
+        <span @if={private.type == 'visibility'} class="codeq-review-visibility">
+          <i class={props.entry.hidden ? 'fas fa-eye-slash' : 'fas fa-eye'}></i> {String.htmlSpecialChars(props.entry.message)}
+        </span>
+        <span @if={private.type == 'note'} class="codeq-review-note">{String.htmlSpecialChars(props.entry.message)}</span>
+      </div>
+    </div>
+  `
+}

@@ -967,6 +967,12 @@
 
 .neos.neos-module .codeq-review-table td.neos-content-change {
     padding: 0 16px;
+    background-color: #eee;
+    color: #252525;
+}
+
+.neos.neos-module .codeq-review-table tr.neos-change + tr.neos-change td.neos-content-change {
+    border-top: 1px solid #ddd;
 }
 
 /* Publish / discard for one change sit side by side, aligned with the label

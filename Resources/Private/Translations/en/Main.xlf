@@ -175,6 +175,12 @@
             <trans-unit id="system.path" xml:space="preserve">
                 <source>Path</source>
             </trans-unit>
+            <trans-unit id="system.parent" xml:space="preserve">
+                <source>Location</source>
+            </trans-unit>
+            <trans-unit id="system.tags" xml:space="preserve">
+                <source>Tags</source>
+            </trans-unit>
             <trans-unit id="system.position" xml:space="preserve">
                 <source>Position</source>
             </trans-unit>

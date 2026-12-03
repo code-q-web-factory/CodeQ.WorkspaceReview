@@ -1,0 +1,29 @@
+prototype(CodeQ.WorkspaceReview:SidebarItem) < prototype(Neos.Fusion:Component) {
+  page = ${{}}
+  dimensionLabel = ''
+
+  @private {
+    t = ${I18n.id('').source('Main').package('CodeQ.WorkspaceReview')}
+    treeRow = afx`
+      <span class="codeq-review-sidebar__chevron"><i @if={props.page.hasChildren} class="fas fa-caret-down"></i></span>
+      <span class="codeq-review-sidebar__icon"><i class={props.page.icon}></i></span>
+      <span class="codeq-review-sidebar__label">{String.htmlSpecialChars(props.page.label)}</span>
+    `
+  }
+
+  renderer = afx`
+    <li class="codeq-review-sidebar__item" style={'--codeq-review-depth: ' + props.page.depth}>
+      <a @if={props.page.document} class="codeq-review-sidebar__link" href={'#' + props.page.anchor}>
+        {private.treeRow}
+        <span @if={props.dimensionLabel} class="codeq-review-sidebar__dimensions"><span class="neos-label">{String.htmlSpecialChars(props.dimensionLabel)}</span></span>
+        <span class="codeq-review-sidebar__state" title={private.t.id('review.reviewed').translate()}>
+          <i class="fas fa-check" aria-hidden="true"></i>
+          <span class="codeq-review-sr-only"><CodeQ.WorkspaceReview:Translate id="review.reviewed"/></span>
+        </span>
+      </a>
+      <span @if={!props.page.document} class="codeq-review-sidebar__ancestor" title={private.t.id('navigation.unchangedPage').translate()}>
+        {private.treeRow}
+      </span>
+    </li>
+  `
+}
