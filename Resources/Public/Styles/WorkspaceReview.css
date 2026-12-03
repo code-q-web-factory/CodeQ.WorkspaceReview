@@ -965,8 +965,33 @@
     margin: 0;
 }
 
+/* Publish and discard look like their neighbours until hovered. */
+.neos.neos-module .codeq-review-page__actions .neos-button-success,
+.neos.neos-module .codeq-review-page__actions .neos-button-danger {
+    background-color: #3f3f3f;
+}
+
+.neos.neos-module .codeq-review-page__actions .neos-button-success:hover:not([disabled]) {
+    background-color: #00a338;
+}
+
+.neos.neos-module .codeq-review-page__actions .neos-button-danger:hover:not([disabled]) {
+    background-color: #ff460d;
+}
+
 .neos.neos-module .codeq-review-table td.neos-content-change {
     padding: 0 16px;
+    background-color: #eee;
+    color: #252525;
+}
+
+/* The core module zeroes this with !important. */
+.neos.neos-module #workspaceReview .codeq-review-table td.neos-content-change {
+    padding-left: 12px !important;
+}
+
+.neos.neos-module .codeq-review-table tr.neos-change + tr.neos-change td.neos-content-change {
+    border-top: 1px solid #ddd;
 }
 
 /* Publish / discard for one change sit side by side, aligned with the label
@@ -1175,3 +1200,52 @@
         flex-wrap: wrap;
     }
 }
+
+/* Like the Neos 8 module: fold, publish and discard of a page stack in the
+   narrow action column and run down beside its first change. */
+.neos.neos-module .codeq-review-table th.neos-action,
+.neos.neos-module .codeq-review-table td.neos-action {
+    width: 40px;
+    padding: 0;
+}
+
+.neos.neos-module .codeq-review-table tr.codeq-review-page__header > td.neos-action {
+    position: relative;
+    vertical-align: top;
+}
+
+.codeq-review-page__side {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+/* A fixed table layout takes the column widths from here. */
+.codeq-review-table__check {
+    width: 44px;
+}
+
+.codeq-review-table__action {
+    width: 40px;
+}
+
+/* Without rows below, the column has nothing to run into. */
+.codeq-review-page--collapsed .codeq-review-page__side {
+    position: static;
+}
+
+.neos.neos-module .codeq-review-page__side .neos-button {
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    padding: 0;
+    background-color: transparent;
+}
+
+.neos.neos-module .codeq-review-page__side .neos-button:hover:not([disabled]) {
+    background-color: #00adee;
+}
+

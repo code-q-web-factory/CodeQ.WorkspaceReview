@@ -1,0 +1,22 @@
+prototype(CodeQ.WorkspaceReview:ChangeCard) < prototype(Neos.Fusion:Component) {
+  change = ${{}}
+
+  renderer = afx`
+    <div class="codeq-review-change">
+      <div class="codeq-review-change__header">
+        <span class="codeq-review-change__label">{String.htmlSpecialChars(props.change.label)}</span>
+        <span class="codeq-review-change__type">{String.htmlSpecialChars(props.change.typeLabel)}</span>
+        <span @if={props.change.isRemoved} class="codeq-review-badge codeq-review-badge--deleted"><CodeQ.WorkspaceReview:Translate id="status.deleted"/></span>
+        <span @if={!props.change.isRemoved && props.change.isNew} class="codeq-review-badge codeq-review-badge--created"><CodeQ.WorkspaceReview:Translate id="status.created"/></span>
+        <span @if={!props.change.isRemoved && props.change.isMoved} class="codeq-review-badge codeq-review-badge--moved"><CodeQ.WorkspaceReview:Translate id="status.moved"/></span>
+        <span @if={!props.change.isRemoved && props.change.isHidden} class="codeq-review-badge codeq-review-badge--hidden"><CodeQ.WorkspaceReview:Translate id="status.hidden"/></span>
+        <span @if={props.change.lastModified} class="codeq-review-change__meta" title={props.change.lastModifiedFull}>
+          <i class="fas fa-clock"></i> {props.change.lastModified}<Neos.Fusion:Fragment @if={props.change.lastModifiedBy}> · {String.htmlSpecialChars(props.change.lastModifiedBy)}</Neos.Fusion:Fragment>
+        </span>
+      </div>
+      <Neos.Fusion:Loop items={props.change.contentChanges} itemName="entry">
+        <CodeQ.WorkspaceReview:ChangeEntry entry={entry}/>
+      </Neos.Fusion:Loop>
+    </div>
+  `
+}

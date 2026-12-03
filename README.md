@@ -35,6 +35,22 @@ composer require codeq/workspace-review
 ./flow flow:cache:flush
 ```
 
+### Turning features off
+
+The reviewed marks and the visual compare are on by default and can each be switched off:
+
+```yaml
+CodeQ:
+  WorkspaceReview:
+    features:
+      reviewedToggle: false
+      visualCompare: false
+```
+
+Without `reviewedToggle` the page headers have no **Reviewed** button, the sidebar shows no progress and **V** does nothing. Marks stored earlier in the browser are ignored. Editors can mistake the marks for a choice of what gets published, which they are not.
+
+Without `visualCompare` the review shows the change list only, **D** does nothing and the preview endpoint answers 404. The visual compare renders every changed page in the workspace, and edited pages a second time from the base workspace, as pages scroll into view. On a weak server a large review can saturate it.
+
 ## What reviewers see
 
 Every changed node becomes one card with one entry for each effect publishing would have. Cards are grouped beneath their page header, without a separate per-page change summary. When no renderable property changed, the card explains why instead of staying empty.
@@ -149,20 +165,24 @@ These distinctions help reviewers decide whether they need to open the preview o
 
 ## Technical implementation
 
-- `Configuration/Settings.yaml` replaces the controller of `management/workspaces` with `CodeQ\WorkspaceReview\Controller\Module\Management\WorkspacesController`.
-- The controller extends the Neos core controller, builds readable diffs, groups documents in page-tree order and sorts each document's changes by their content-tree positions.
-- `Resources/Public/JavaScript/PageNavigation.js` handles sidebar navigation, keyboard shortcuts, browser-local review progress and visual compare. Review signatures combine node paths with modification timestamps.
-- `Classes/Controller/PreviewController.php` renders pages through `neos/workspace-review/preview`. The route requires backend access, checks read access to private workspaces, sends `Cache-Control: no-store` and disables the Fusion content cache.
-- `Resources/Private/Fusion/Root.fusion` adds node identifiers to `Neos.Neos:ContentComponent` and `Neos.Neos:Content` in the review preview and suppresses Neos.Ui editing scripts there. Custom rendering that bypasses these prototypes has no marker and is listed below the preview when it cannot be located. Public page rendering is unaffected.
-- `Classes/Diff/RichTextDiffer.php` parses markup with `\DOMDocument`, pairs links by identity and label, and compares formatting word by word.
-- The rich-text differ has no injected dependencies or content-repository knowledge. The controller resolves labels, references and translations.
-- The controller points the view at this package's templates and at the Neos layouts in `initializeView()`. Flow applies only the single heaviest-matching `Views.yaml` entry rather than merging them, so another package overriding the same module could otherwise leave the module without a layout root.
-- `Configuration/Policy.yaml` grants the inherited controller actions after the controller replacement. Without it, the module's method-based privilege matching would return 403.
-- Only `Show.html`, `ContentChangeDiff.html` and `DocumentBreadcrumb.html` override core templates.
+Requires Neos 9 (`neos/neos` and `neos/workspace-ui` ^9.0).
+
+- `Configuration/Objects.yaml` swaps the implementation of `Neos\Workspace\Ui\Controller\WorkspaceController` for `CodeQ\WorkspaceReview\Controller\WorkspaceController`. The controller object name stays the core's, so routes, the module path and the core Fusion keep working. The subclass only overrides `computeSiteChanges()`.
+- `Configuration/Policy.yaml` grants the module actions on the subclass to `Neos.Neos:AbstractEditor`, because the core's method privileges name the core class.
+- `Configuration/Views.yaml` adds `Resources/Private/WorkspaceModule` to the Fusion of the review action, which replaces `Neos.Workspace.Ui.WorkspaceController.review.renderer`. The popovers, footer actions and htmx flow are the core's.
+- Neos 9 publishes and discards per document, so the per-change publish/discard buttons of the Neos 8 version are gone; documents are selected and published per page.
+- References are compared per reference name, as they are no properties in Neos 9. Hidden state and other subtree tags are compared on the explicit (non-inherited) tags.
+- `Classes/Review/ContentChangeRenderer.php` builds the change entries, `Classes/Diff/WordDiff.php` the word diff and `Classes/Diff/RichTextDiffer.php` the link and formatting findings.
+- `Resources/Public/JavaScript/PageNavigation.js` replaces the core `Review.js` (same settings key) and also handles the selection. It re-initialises after every htmx swap.
+- `Classes/Review/ChangeHistory.php` reads the workspace's content stream events (through a content repository service factory) to show when and by whom each node was last changed. The node's own `lastModified` misses moves, hiding and removal, and an event's `recordedAt` is reset by every rebase, so the `initiatingTimestamp` and `initiatingUserId` metadata are used. The stream is read from its newest event backwards, 500 events per query, and stops once every change on the review page has its latest event; the event store loads each query fully into memory, so this bounds the memory to one batch. Changes made from the CLI are labelled "System". The event payload format is internal to the content repository; unreadable events fall back to the node's timestamps.
+- `Classes/Controller/PreviewController.php` renders a page through `neos/workspace-review/preview` in frontend rendering mode, including hidden and deleted nodes, with the content cache off. It checks read permission on the workspace.
+- `Resources/Private/Fusion/Root.fusion` adds `data-codeq-review-node` to `Neos.Neos:ContentComponent` and `Neos.Neos:Content` while the preview renders.
+
+After installing, backend users have to log in again before the visual compare works: Flow restores the backend token from the session with the request patterns it had at login, which do not yet cover the preview controller.
 
 ## Tests
 
 ```bash
-ddev exec bin/phpunit --configuration Build/BuildEssentials/PhpUnit/UnitTests.xml \
-  DistributionPackages/CodeQ.WorkspaceReview/Tests/Unit
+bin/phpunit --configuration Build/BuildEssentials/PhpUnit/UnitTests.xml \
+  Packages/Application/CodeQ.WorkspaceReview/Tests/Unit
 ```

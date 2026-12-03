@@ -1,18 +1,23 @@
-# Replace the controller of the existing Management > Workspaces module.
-# The module path stays "management/workspaces", so all existing privilege
-# targets and menu entries keep working; only the implementation is swapped.
+CodeQ:
+  WorkspaceReview:
+    features:
+      # The "Reviewed" toggle per page, with the progress in the sidebar.
+      reviewedToggle: true
+      # Renders every changed page in a frame, twice for edited pages.
+      visualCompare: true
+
 Neos:
   Neos:
     modules:
       management:
         submodules:
-          workspaces:
-            controller: 'CodeQ\WorkspaceReview\Controller\Module\Management\WorkspacesController'
+          workspace:
             additionalResources:
               styleSheets:
-                - 'resource://CodeQ.WorkspaceReview/Public/Styles/WorkspaceReview.css'
+                'CodeQ.WorkspaceReview': 'resource://CodeQ.WorkspaceReview/Public/Styles/WorkspaceReview.css'
               javaScripts:
-                - 'resource://CodeQ.WorkspaceReview/Public/JavaScript/PageNavigation.js'
+                # Replaces the core review script; PageNavigation.js handles the selection itself.
+                'Review': 'resource://CodeQ.WorkspaceReview/Public/JavaScript/PageNavigation.js'
     fusion:
       autoInclude:
         # Marks content elements for the visual compare, see Root.fusion.
@@ -28,9 +33,7 @@ Neos:
         providers:
           'Neos.Neos:Backend':
             requestPatterns:
-              # The backend session must also authenticate the preview
-              # rendering, which lives outside the module and the Neos
-              # controller namespaces the provider covers by default.
+              # The preview lives outside the controller namespaces the backend provider covers.
               'CodeQ.WorkspaceReview:PreviewController':
                 pattern: ControllerObjectName
                 patternOptions:

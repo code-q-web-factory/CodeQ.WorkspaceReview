@@ -1,0 +1,4 @@
+# Swapping the implementation keeps the module's controller object name, so
+# its routes, Views.yaml entry, Fusion paths and privileges stay the core's.
+Neos\Workspace\Ui\Controller\WorkspaceController:
+  className: CodeQ\WorkspaceReview\Controller\WorkspaceController

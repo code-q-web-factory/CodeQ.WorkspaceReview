@@ -1,0 +1,44 @@
+prototype(CodeQ.WorkspaceReview:Shortcuts) < prototype(Neos.Fusion:Component) {
+  @private {
+    features = ${Configuration.setting('CodeQ.WorkspaceReview.features')}
+    t = ${I18n.id('').source('Main').package('CodeQ.WorkspaceReview')}
+  }
+
+  renderer = afx`
+    <div class="codeq-review-shortcuts" data-review-shortcuts hidden>
+      <div class="codeq-review-shortcuts__backdrop" data-review-shortcuts-close></div>
+      <div class="codeq-review-shortcuts__dialog" role="dialog" aria-modal="true" aria-labelledby="codeq-review-shortcuts-title" tabindex="-1">
+        <div class="codeq-review-shortcuts__header">
+          <h3 id="codeq-review-shortcuts-title"><i class="fas fa-keyboard" aria-hidden="true"></i> <CodeQ.WorkspaceReview:Translate id="shortcuts.title"/></h3>
+          <button type="button" class="neos-button codeq-review-shortcuts__close" data-review-shortcuts-close title={private.t.id('shortcuts.close').translate()}>
+            <i class="fas fa-times" aria-hidden="true"></i><span class="codeq-review-sr-only"><CodeQ.WorkspaceReview:Translate id="shortcuts.close"/></span>
+          </button>
+        </div>
+        <div class="codeq-review-shortcuts__columns">
+          <dl class="codeq-review-shortcuts__group">
+            <dt class="codeq-review-shortcuts__heading"><CodeQ.WorkspaceReview:Translate id="shortcuts.groupPages"/></dt>
+            <dt><kbd>↓</kbd> <kbd>J</kbd></dt><dd><CodeQ.WorkspaceReview:Translate id="shortcuts.nextPage"/></dd>
+            <dt><kbd>↑</kbd> <kbd>K</kbd></dt><dd><CodeQ.WorkspaceReview:Translate id="shortcuts.previousPage"/></dd>
+            <dt><kbd>Home</kbd> <kbd>End</kbd></dt><dd><CodeQ.WorkspaceReview:Translate id="shortcuts.firstLastPage"/></dd>
+            <dt><kbd>↵</kbd></dt><dd><CodeQ.WorkspaceReview:Translate id="navigation.help.review"/></dd>
+            <dt><kbd>Esc</kbd></dt><dd><CodeQ.WorkspaceReview:Translate id="navigation.help.back"/></dd>
+          </dl>
+          <dl class="codeq-review-shortcuts__group">
+            <dt class="codeq-review-shortcuts__heading"><CodeQ.WorkspaceReview:Translate id="shortcuts.groupChanges"/></dt>
+            <dt><kbd>]</kbd></dt><dd><CodeQ.WorkspaceReview:Translate id="shortcuts.nextChange"/></dd>
+            <dt><kbd>[</kbd></dt><dd><CodeQ.WorkspaceReview:Translate id="shortcuts.previousChange"/></dd>
+            <dt><kbd>Esc</kbd></dt><dd><CodeQ.WorkspaceReview:Translate id="shortcuts.backToPage"/></dd>
+            <dt class="codeq-review-shortcuts__heading"><CodeQ.WorkspaceReview:Translate id="shortcuts.groupReview"/></dt>
+            <Neos.Fusion:Fragment @if={private.features.reviewedToggle}>
+              <dt><kbd>V</kbd></dt><dd><CodeQ.WorkspaceReview:Translate id="shortcuts.toggleReviewed"/></dd>
+            </Neos.Fusion:Fragment>
+            <Neos.Fusion:Fragment @if={private.features.visualCompare}>
+              <dt><kbd>D</kbd></dt><dd><CodeQ.WorkspaceReview:Translate id="shortcuts.toggleMode"/></dd>
+            </Neos.Fusion:Fragment>
+            <dt><kbd>?</kbd></dt><dd><CodeQ.WorkspaceReview:Translate id="shortcuts.help"/></dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+  `
+}

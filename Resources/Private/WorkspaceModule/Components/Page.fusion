@@ -1,0 +1,161 @@
+prototype(CodeQ.WorkspaceReview:Page) < prototype(Neos.Fusion:Component) {
+  page = ${{}}
+  dimensionLabel = ''
+  selectedWorkspaceName = ''
+  selectedWorkspaceLabel = ''
+  canPublishToBaseWorkspace = false
+  canPublishToWorkspace = false
+
+  @private {
+    features = ${Configuration.setting('CodeQ.WorkspaceReview.features')}
+    t = ${I18n.id('').source('Main').package('CodeQ.WorkspaceReview')}
+    core = ${I18n.id('').source('Main').package('Neos.Workspace.Ui')}
+    document = ${props.page.document}
+    checkboxId = ${'check-document-' + props.page.anchor}
+    openInBackendUri = Neos.Fusion:ActionUri {
+      request = ${request.mainRequest}
+      package = 'Neos.Neos.Ui'
+      controller = 'Backend'
+      action = 'index'
+      arguments.node = ${props.page.document.nodeAddress}
+    }
+    previewUri = Neos.Fusion:ActionUri {
+      request = ${request.mainRequest}
+      package = 'Neos.Neos'
+      controller = 'Frontend\\Node'
+      action = 'preview'
+      arguments.node = ${props.page.document.nodeAddress}
+    }
+    discardDocumentUri = Neos.Fusion:ActionUri {
+      action = 'discardDocument'
+      format = 'htmx'
+      arguments {
+        nodeAddress = ${props.page.document.nodeAddress}
+        selectedWorkspace = ${props.selectedWorkspaceName}
+      }
+    }
+    publishDocumentUri = Neos.Fusion:ActionUri {
+      action = 'publishDocument'
+      format = 'htmx'
+      arguments {
+        nodeAddress = ${props.page.document.nodeAddress}
+        selectedWorkspace = ${props.selectedWorkspaceName}
+      }
+    }
+  }
+
+  renderer = afx`
+    <tbody class="codeq-review-page">
+      <tr
+        id={props.page.anchor}
+        tabindex="-1"
+        class="neos-document codeq-review-page__header"
+        data-review-document={private.document.aggregateId}
+        data-review-ancestors={Array.join(props.page.ancestorIds, ' ')}
+        data-isnew={private.document.isNew ? 'true' : 'false'}
+        data-ismoved={private.document.isMoved ? 'true' : 'false'}
+      >
+        <td class="check neos-priority1">
+          <label for={private.checkboxId} class="neos-checkbox">
+            <input type="checkbox" name="moduleArguments[nodes][]" class="codeq-review-check-document" id={private.checkboxId} value={private.document.nodeAddress}/><span></span>
+          </label>
+        </td>
+        <td class="neos-priority1 path-caption">
+          <div class="codeq-review-page__caption">
+            <div class="codeq-review-page__text">
+              <div class="codeq-review-page__title">
+                {String.htmlSpecialChars(private.document.label)}
+                <span @if={private.document.isNew} class="codeq-review-badge codeq-review-badge--created"><CodeQ.WorkspaceReview:Translate id="status.created"/></span>
+                <span @if={private.document.isRemoved} class="codeq-review-badge codeq-review-badge--deleted"><CodeQ.WorkspaceReview:Translate id="status.deleted"/></span>
+                <span @if={private.document.isMoved} class="codeq-review-badge codeq-review-badge--moved"><CodeQ.WorkspaceReview:Translate id="status.moved"/></span>
+                {' '}
+                <span @if={private.features.reviewedToggle} class="codeq-review-badge codeq-review-badge--stale" data-review-stale hidden tabindex="0" data-review-help={private.t.id('review.changedSinceReviewHelp').translate()}>
+                  <i class="fas fa-question-circle" aria-hidden="true"></i> <CodeQ.WorkspaceReview:Translate id="review.changedSinceReview"/>
+                  <span class="codeq-review-sr-only">. <CodeQ.WorkspaceReview:Translate id="review.changedSinceReviewHelp"/></span>
+                </span>
+              </div>
+              <div class="codeq-review-page__path">
+                <Neos.Fusion:Loop items={private.document.breadcrumb} itemName="crumb">
+                  /<i class={crumb.icon} title={crumb.typeLabel}></i> {String.htmlSpecialChars(crumb.label)}{' '}
+                </Neos.Fusion:Loop>
+                <span @if={props.dimensionLabel} class="codeq-review-page__dimensions"><span class="neos-label">{String.htmlSpecialChars(props.dimensionLabel)}</span></span>
+              </div>
+            </div>
+            <div class="codeq-review-page__actions">
+              <button @if={private.features.reviewedToggle} type="button" class="neos-button codeq-review-reviewed" data-review-toggle aria-pressed="false" title={private.t.id('review.markReviewed').translate()}>
+                <i class="fas fa-check" aria-hidden="true"></i> <CodeQ.WorkspaceReview:Translate id="review.reviewed"/>
+              </button>
+              <a
+                @if.notRemoved={!private.document.isRemoved}
+                href={private.previewUri}
+                target="_blank"
+                class="neos-button"
+                title={private.core.id('workspaces.openPageInWorkspace').arguments([props.selectedWorkspaceLabel]).translate()}
+              >
+                <i class="fas fa-external-link-alt icon-white"></i>
+              </a>
+              <a
+                @if.notRemoved={!private.document.isRemoved}
+                href={private.openInBackendUri}
+                target="_blank"
+                class="neos-button"
+                title={I18n.id('edit').source('Main').package('Neos.Neos').translate()}
+              >
+                <i class="fas fa-pencil-alt icon-white"></i>
+              </a>
+              <Neos.Workspace.Ui:Component.Button
+                title={props.canPublishToWorkspace ? private.core.id('workspaces.discardAllChangesInThisDocument').translate() : private.core.id('workspaces.changes.noPermissionToPublishToWorkspace').translate()}
+                icon="fas fa-trash-alt icon-white"
+                isDanger={true}
+                disabled={!props.canPublishToWorkspace}
+                attributes.hx-post={private.discardDocumentUri}
+                attributes.hx-params="none"
+                attributes.hx-select="#workspace-module-content"
+                attributes.hx-target="#workspace-module-content"
+                attributes.hx-swap="outerHTML"
+              />
+              <Neos.Workspace.Ui:Component.Button
+                title={props.canPublishToBaseWorkspace ? private.core.id('workspaces.publishAllChangesInThisDocument').translate() : private.core.id('workspaces.changes.noPermissionToPublishToBaseWorkspace').translate()}
+                icon="fas fa-check icon-white"
+                isSuccess={true}
+                disabled={!props.canPublishToBaseWorkspace}
+                attributes.hx-post={private.publishDocumentUri}
+                attributes.hx-params="none"
+                attributes.hx-select="#workspace-module-content"
+                attributes.hx-target="#workspace-module-content"
+                attributes.hx-swap="outerHTML"
+              />
+            </div>
+          </div>
+        </td>
+        <td class="neos-action neos-folder">
+          <div class="codeq-review-page__side">
+            <button type="button" class="neos-button" data-review-fold aria-expanded="true">
+              <i class="fold-toggle fas fa-chevron-up icon-white"></i>
+            </button>
+          </div>
+        </td>
+      </tr>
+      <tr
+        @if={private.features.visualCompare}
+        class="codeq-review-visual"
+        data-review-visual
+        data-review-preview={private.document.previewUri}
+        data-review-live-preview={private.document.livePreviewUri}
+        data-review-document-new={private.document.isNew ? 'true' : 'false'}
+        data-review-document-removed={private.document.isRemoved ? 'true' : 'false'}
+        hidden
+      >
+        <td colspan="2" class="codeq-review-visual__cell">
+          <div class="codeq-review-visual__frame">
+            <p class="codeq-review-visual__status" data-review-visual-status><CodeQ.WorkspaceReview:Translate id="visual.loading"/></p>
+          </div>
+        </td>
+        <td class="neos-action"></td>
+      </tr>
+      <Neos.Fusion:Loop items={private.document.changes} itemName="change">
+        <CodeQ.WorkspaceReview:ChangeRow change={change} anchor={props.page.anchor}/>
+      </Neos.Fusion:Loop>
+    </tbody>
+  `
+}

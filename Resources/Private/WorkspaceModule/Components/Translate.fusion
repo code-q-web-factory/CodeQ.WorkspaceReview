@@ -1,0 +1,5 @@
+prototype(CodeQ.WorkspaceReview:Translate) < prototype(Neos.Fusion:Component) {
+  id = ''
+  arguments = ${[]}
+  renderer = ${String.htmlSpecialChars(I18n.id(props.id).arguments(props.arguments).source('Main').package('CodeQ.WorkspaceReview').translate())}
+}

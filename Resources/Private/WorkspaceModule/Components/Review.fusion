@@ -1,0 +1,111 @@
+prototype(CodeQ.WorkspaceReview:Review) < prototype(Neos.Fusion:Component) {
+  siteChanges = ${[]}
+  selectedWorkspaceName = ''
+  selectedWorkspaceLabel = ''
+  canPublishToBaseWorkspace = false
+  canPublishToWorkspace = false
+
+  @private {
+    features = ${Configuration.setting('CodeQ.WorkspaceReview.features')}
+    t = ${I18n.id('').source('Main').package('CodeQ.WorkspaceReview')}
+    core = ${I18n.id('').source('Main').package('Neos.Workspace.Ui')}
+  }
+
+  renderer = afx`
+    <div
+      class="codeq-review-layout"
+      data-review-navigation
+      data-review-workspace={props.selectedWorkspaceName}
+      data-label-loading={private.t.id('visual.loading').translate()}
+      data-label-unavailable={private.t.id('visual.unavailable').translate()}
+      data-label-new-page={private.t.id('visual.newPage').translate()}
+      data-label-removed-page={private.t.id('visual.removedPage').translate()}
+      data-label-unplaced={private.t.id('visual.unplaced').translate()}
+      data-label-unlocated={private.t.id('visual.unlocated').translate()}
+      data-label-show-in-list={private.t.id('visual.showInList').translate()}
+    >
+      <nav class="codeq-review-sidebar" aria-labelledby="codeq-review-pages-title" aria-describedby="codeq-review-navigation-help">
+        <div class="codeq-review-sidebar__header">
+          <h2 id="codeq-review-pages-title"><CodeQ.WorkspaceReview:Translate id="navigation.pages"/></h2>
+          <span @if={private.features.reviewedToggle} class="codeq-review-progress__count" data-review-progress-count hidden>
+            <span data-review-progress-reviewed>0</span>/<span data-review-progress-total>0</span> <CodeQ.WorkspaceReview:Translate id="review.reviewed"/>
+          </span>
+        </div>
+        <div @if={private.features.reviewedToggle} class="codeq-review-progress" role="progressbar" aria-labelledby="codeq-review-pages-title" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" data-review-progress hidden>
+          <div class="codeq-review-progress__bar" data-review-progress-bar></div>
+        </div>
+        <ul class="codeq-review-sidebar__list">
+          <Neos.Fusion:Loop items={props.siteChanges} itemName="site">
+            <Neos.Fusion:Loop items={site.dimensions} itemName="dimension">
+              <Neos.Fusion:Loop items={dimension.pages} itemName="page">
+                <CodeQ.WorkspaceReview:SidebarItem page={page} dimensionLabel={dimension.label}/>
+              </Neos.Fusion:Loop>
+            </Neos.Fusion:Loop>
+          </Neos.Fusion:Loop>
+        </ul>
+        <p id="codeq-review-navigation-help" class="codeq-review-sidebar__help">
+          <button type="button" class="codeq-review-sidebar__shortcuts" data-review-shortcuts-open aria-haspopup="dialog">
+            <kbd>?</kbd> <CodeQ.WorkspaceReview:Translate id="shortcuts.title"/>
+          </button>
+        </p>
+      </nav>
+      <div class="codeq-review-stream">
+        <table class="neos-table codeq-review-table">
+          <colgroup>
+            <col class="codeq-review-table__check"/>
+            <col/>
+            <col class="codeq-review-table__action"/>
+          </colgroup>
+          <thead>
+            <tr class="codeq-review-toolbar">
+              <th class="check neos-priority1">
+                <label for="check-all" class="neos-checkbox">
+                  <input type="checkbox" id="check-all"/><span></span>
+                </label>
+              </th>
+              <th>
+                <div class="codeq-review-toolbar__row">
+                  <label for="check-all">{String.htmlSpecialChars(private.core.id('workspaces.selectAllCurrentChanges').translate())}</label>
+                  <div @if={private.features.visualCompare} class="codeq-review-modes" role="group" aria-label={private.t.id('mode.label').translate()}>
+                    <button type="button" class="codeq-review-modes__button" data-review-mode="unified" aria-pressed="true" title={private.t.id('mode.unifiedHelp').translate()}>
+                      <i class="fas fa-list-ul" aria-hidden="true"></i> <CodeQ.WorkspaceReview:Translate id="mode.unified"/>
+                    </button>
+                    <button type="button" class="codeq-review-modes__button" data-review-mode="visual" aria-pressed="false" title={private.t.id('mode.visualHelp').translate()}>
+                      <i class="fas fa-eye" aria-hidden="true"></i> <CodeQ.WorkspaceReview:Translate id="mode.visual"/>
+                    </button>
+                  </div>
+                </div>
+              </th>
+              <th class="neos-action"></th>
+            </tr>
+            <tr @if={private.features.visualCompare} class="codeq-review-legend" data-review-legend hidden>
+              <th colspan="3">
+                <Neos.Fusion:Loop items={['created', 'edited', 'moved', 'hidden', 'deleted']} itemName="status">
+                  <span class="codeq-review-legend__item">
+                    <i class={'codeq-review-legend__swatch codeq-review-legend__swatch--' + status} aria-hidden="true"></i>
+                    <span data-review-legend-status={status}><CodeQ.WorkspaceReview:Translate id={'status.' + status}/></span>
+                  </span>
+                </Neos.Fusion:Loop>
+              </th>
+            </tr>
+          </thead>
+          <Neos.Fusion:Loop items={props.siteChanges} itemName="site">
+            <Neos.Fusion:Loop items={site.dimensions} itemName="dimension">
+              <Neos.Fusion:Loop items={dimension.pages} itemName="page">
+                <CodeQ.WorkspaceReview:Page
+                  @if.isChanged={page.document}
+                  page={page}
+                  dimensionLabel={dimension.label}
+                  selectedWorkspaceName={props.selectedWorkspaceName}
+                  selectedWorkspaceLabel={props.selectedWorkspaceLabel}
+                  canPublishToBaseWorkspace={props.canPublishToBaseWorkspace}
+                  canPublishToWorkspace={props.canPublishToWorkspace}
+                />
+              </Neos.Fusion:Loop>
+            </Neos.Fusion:Loop>
+          </Neos.Fusion:Loop>
+        </table>
+      </div>
+    </div>
+  `
+}

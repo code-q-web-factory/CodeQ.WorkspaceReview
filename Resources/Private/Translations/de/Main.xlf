@@ -232,6 +232,18 @@
                 <source>Path</source>
                 <target>Pfad</target>
             </trans-unit>
+            <trans-unit id="system.parent" xml:space="preserve">
+                <source>Location</source>
+                <target>Ablageort</target>
+            </trans-unit>
+            <trans-unit id="system.tags" xml:space="preserve">
+                <source>Tags</source>
+                <target>Tags</target>
+            </trans-unit>
+            <trans-unit id="user.system" xml:space="preserve">
+                <source>System</source>
+                <target>System</target>
+            </trans-unit>
             <trans-unit id="system.position" xml:space="preserve">
                 <source>Position</source>
                 <target>Position</target>

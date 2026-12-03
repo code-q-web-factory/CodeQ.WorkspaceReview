@@ -1,0 +1,39 @@
+# Only the review page is replaced; actions, popovers and footer stay the core's.
+Neos.Workspace.Ui.WorkspaceController.review.renderer = afx`
+  <Neos.Workspace.Ui:Component.ModuleWrapper flashMessages={props.flashMessages}>
+    <main id="workspaceReview" class="neos-content neos-container-fluid">
+      <div class="neos-row-fluid">
+        <legend>
+          {props.i18n.id('workspaces.unpublishedChanges').arguments([String.htmlSpecialChars(props.selectedWorkspaceLabel)]).translate()}
+        </legend>
+        <Neos.Fusion.Form:Form
+          form.target.action="publishOrDiscardNodes"
+          form.target.format="htmx"
+          form.target.arguments.workspaceName={props.selectedWorkspaceName}
+          attributes.hx-post={form.getTarget()}
+          attributes.id="publishOrDiscardNodesForm"
+        >
+          <CodeQ.WorkspaceReview:Review
+            @if.hasSiteChanges={props.siteChanges}
+            siteChanges={props.siteChanges}
+            selectedWorkspaceName={props.selectedWorkspaceName}
+            selectedWorkspaceLabel={props.selectedWorkspaceLabel}
+            canPublishToBaseWorkspace={props.canPublishToBaseWorkspace}
+            canPublishToWorkspace={props.canPublishToWorkspace}
+          />
+          <div @if.hasNoSiteChange={!props.siteChanges} class="no-unpublished-changes">
+            {props.i18n.id('workspaces.reviewWorkspace.disabled').arguments([String.htmlSpecialChars(props.selectedWorkspaceLabel)]).translate()}
+          </div>
+        </Neos.Fusion.Form:Form>
+        <CodeQ.WorkspaceReview:Shortcuts @if.hasSiteChanges={props.siteChanges}/>
+      </div>
+    </main>
+    <Neos.Workspace.Ui:Component.ReviewActions
+      hasSiteChanges={!!props.siteChanges}
+      canPublishToBaseWorkspace={props.canPublishToBaseWorkspace}
+      canPublishToWorkspace={props.canPublishToWorkspace}
+      selectedWorkspaceName={props.selectedWorkspaceName}
+      baseWorkspaceLabel={String.htmlSpecialChars(props.baseWorkspaceLabel)}
+    />
+  </Neos.Workspace.Ui:Component.ModuleWrapper>
+`

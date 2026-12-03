@@ -30,9 +30,18 @@
         '.codeq-review-unplaced__title{margin:0 0 12px;font:600 14px/20px "Noto Sans",sans-serif;color:#96262b}'
     ].join('\n');
 
+    // htmx swaps the module content after publishing or discarding, so the
+    // review is set up again for every new page; listeners of the previous
+    // one are released through its abort signal.
+    let lifecycle = null;
+
     function initialize() {
+        if (lifecycle) lifecycle.abort();
+        lifecycle = new AbortController();
+        const signal = lifecycle.signal;
         const review = document.querySelector('[data-review-navigation]');
         if (!review) return;
+        initializeSelection(review);
 
         const sidebar = review.querySelector('.codeq-review-sidebar');
         const list = sidebar.querySelector('.codeq-review-sidebar__list');
@@ -86,10 +95,14 @@
 
         const modeButtons = Array.from(review.querySelectorAll('[data-review-mode]'));
         const legendRow = review.querySelector('[data-review-legend]');
+        // Both features can be switched off in the settings, which leaves out their markup.
+        const visualEnabled = modeButtons.length > 0;
+        const reviewedEnabled = toggles.some(Boolean);
         const collapsed = pages.map(() => false);
         let mode = readMode();
 
         function readMode() {
+            if (!visualEnabled) return 'unified';
             try {
                 return window.localStorage.getItem(MODE_STORAGE_KEY) === 'visual' ? 'visual' : 'unified';
             } catch (error) {
@@ -108,6 +121,9 @@
         function setCollapsed(index, value) {
             collapsed[index] = value;
             applyRows(index);
+            groups[index].classList.toggle('codeq-review-page--collapsed', value);
+            const fold = pages[index].querySelector('[data-review-fold]');
+            if (fold) fold.setAttribute('aria-expanded', value ? 'false' : 'true');
             const chevron = pages[index].querySelector('.fold-toggle');
             if (chevron) {
                 chevron.classList.toggle('fa-chevron-down', value);
@@ -116,8 +132,8 @@
         }
 
         pages.forEach((page, index) => {
-            const chevron = page.querySelector('.fold-toggle');
-            if (chevron) chevron.addEventListener('click', () => setCollapsed(index, !collapsed[index]));
+            const fold = page.querySelector('[data-review-fold]');
+            if (fold) fold.addEventListener('click', () => setCollapsed(index, !collapsed[index]));
         });
 
         function setMode(newMode, persist) {
@@ -239,7 +255,7 @@
             toggle.addEventListener('click', () => setReviewed(index, !reviewed[index]));
         });
 
-        restoreReviewed();
+        if (reviewedEnabled) restoreReviewed();
 
         /* visual compare ------------------------------------------------------- */
 
@@ -701,17 +717,19 @@
                     else if (context.change > 0) focusChange(context.index, context.change - 1);
                     return;
                 case 'v':
+                    if (!reviewedEnabled) return;
                     event.preventDefault();
                     setReviewed(context.index, !reviewed[context.index]);
                     return;
                 case 'd':
+                    if (!visualEnabled) return;
                     event.preventDefault();
                     setMode(mode === 'visual' ? 'unified' : 'visual', true);
                     if (!context.inSidebar) pages[context.index].focus({preventScroll: true});
                     return;
                 default:
             }
-        });
+        }, {signal});
 
         /* follow the scroll position --------------------------------------------- */
 
@@ -739,13 +757,83 @@
         }
 
         // Capture also observes scrolling when the module is inside a scroll container.
-        document.addEventListener('scroll', scheduleUpdate, {capture: true, passive: true});
-        window.addEventListener('resize', scheduleUpdate);
-        if (typeof ResizeObserver !== 'undefined') new ResizeObserver(scheduleUpdate).observe(review);
+        document.addEventListener('scroll', scheduleUpdate, {capture: true, passive: true, signal});
+        window.addEventListener('resize', scheduleUpdate, {signal});
+        if (typeof ResizeObserver !== 'undefined') {
+            const resizeObserver = new ResizeObserver(scheduleUpdate);
+            resizeObserver.observe(review);
+            signal.addEventListener('abort', () => resizeObserver.disconnect());
+        }
+        signal.addEventListener('abort', () => {
+            if (visualObserver) visualObserver.disconnect();
+        });
         setMode(mode, false);
         updateFromScroll();
     }
 
+    /* selection for publishing and discarding ------------------------------- */
+
+    // Neos 9 publishes and discards per document. A document below a new or
+    // moved document cannot go without it, so selecting it selects those
+    // ancestors, and deselecting such an ancestor deselects what depends on it.
+    function initializeSelection(review) {
+        const checkAll = review.querySelector('#check-all');
+        const rows = Array.from(review.querySelectorAll('tr.neos-document'));
+        const boxOf = row => row.querySelector('input[type="checkbox"]');
+        const rowById = new Map(rows.map(row => [row.getAttribute('data-review-document'), row]));
+        const allActions = document.getElementById('all-actions');
+        const batchActions = document.getElementById('batch-actions');
+
+        function ancestorsOf(row) {
+            return (row.getAttribute('data-review-ancestors') || '').split(' ').filter(Boolean);
+        }
+
+        function isPrerequisite(row) {
+            return row.getAttribute('data-isnew') === 'true' || row.getAttribute('data-ismoved') === 'true';
+        }
+
+        function setChecked(id, checked) {
+            rows.filter(row => row.getAttribute('data-review-document') === id).forEach(row => { boxOf(row).checked = checked; });
+        }
+
+        function renderActions() {
+            const checked = rows.filter(row => boxOf(row).checked).length;
+            const someSelected = checked > 0 && checked < rows.length;
+            if (allActions) allActions.classList.toggle('neos-hidden', someSelected);
+            if (batchActions) batchActions.classList.toggle('neos-hidden', !someSelected);
+            if (checkAll) {
+                checkAll.checked = checked === rows.length;
+                checkAll.indeterminate = someSelected;
+            }
+        }
+
+        rows.forEach(row => {
+            boxOf(row).addEventListener('change', event => {
+                const id = row.getAttribute('data-review-document');
+                const checked = event.target.checked;
+                setChecked(id, checked);
+                if (checked) {
+                    ancestorsOf(row).forEach(ancestorId => {
+                        const ancestor = rowById.get(ancestorId);
+                        if (ancestor && isPrerequisite(ancestor)) setChecked(ancestorId, true);
+                    });
+                } else if (isPrerequisite(row)) {
+                    rows.filter(other => ancestorsOf(other).includes(id)).forEach(other => { boxOf(other).checked = false; });
+                }
+                renderActions();
+            });
+        });
+
+        if (checkAll) {
+            checkAll.addEventListener('change', () => {
+                rows.forEach(row => { boxOf(row).checked = checkAll.checked; });
+                renderActions();
+            });
+        }
+        renderActions();
+    }
+
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialize);
     else initialize();
+    document.addEventListener('htmx:afterSettle', initialize);
 })();
