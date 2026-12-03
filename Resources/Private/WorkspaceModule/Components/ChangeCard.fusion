@@ -11,7 +11,7 @@ prototype(CodeQ.WorkspaceReview:ChangeCard) < prototype(Neos.Fusion:Component) {
         <span @if={!props.change.isRemoved && props.change.isMoved} class="codeq-review-badge codeq-review-badge--moved"><CodeQ.WorkspaceReview:Translate id="status.moved"/></span>
         <span @if={!props.change.isRemoved && props.change.isHidden} class="codeq-review-badge codeq-review-badge--hidden"><CodeQ.WorkspaceReview:Translate id="status.hidden"/></span>
         <span @if={props.change.lastModified} class="codeq-review-change__meta" title={props.change.lastModifiedFull}>
-          <i class="fas fa-clock"></i> {props.change.lastModified}
+          <i class="fas fa-clock"></i> {props.change.lastModified}<Neos.Fusion:Fragment @if={props.change.lastModifiedBy}> · {String.htmlSpecialChars(props.change.lastModifiedBy)}</Neos.Fusion:Fragment>
         </span>
       </div>
       <Neos.Fusion:Loop items={props.change.contentChanges} itemName="entry">

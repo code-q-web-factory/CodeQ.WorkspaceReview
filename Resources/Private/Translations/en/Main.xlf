@@ -181,6 +181,9 @@
             <trans-unit id="system.tags" xml:space="preserve">
                 <source>Tags</source>
             </trans-unit>
+            <trans-unit id="user.system" xml:space="preserve">
+                <source>System</source>
+            </trans-unit>
             <trans-unit id="system.position" xml:space="preserve">
                 <source>Position</source>
             </trans-unit>

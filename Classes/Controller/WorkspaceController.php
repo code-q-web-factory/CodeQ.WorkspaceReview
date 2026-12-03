@@ -8,6 +8,8 @@ namespace CodeQ\WorkspaceReview\Controller;
  * This file is part of the CodeQ.WorkspaceReview package.
  */
 
+use CodeQ\WorkspaceReview\Review\ChangeHistory;
+use CodeQ\WorkspaceReview\Review\ChangeHistoryFactory;
 use CodeQ\WorkspaceReview\Review\ContentChangeRenderer;
 use CodeQ\WorkspaceReview\Review\Labels;
 use Neos\ContentRepository\Core\ContentRepository;
@@ -24,6 +26,7 @@ use Neos\ContentRepository\Core\SharedModel\Workspace\Workspace;
 use Neos\ContentRepository\Core\SharedModel\Workspace\WorkspaceName;
 use Neos\Flow\Annotations as Flow;
 use Neos\Flow\Mvc\Routing\UriBuilder;
+use Neos\Neos\Domain\Model\UserId;
 use Neos\Neos\Domain\Service\NodeTypeNameFactory;
 use Neos\Neos\PendingChangesProjection\Change;
 use Neos\Workspace\Ui\Controller\WorkspaceController as NeosWorkspaceController;
@@ -49,6 +52,11 @@ class WorkspaceController extends NeosWorkspaceController
     private array $childIdCache = [];
 
     /**
+     * @var array<string, ?string>
+     */
+    private array $userLabelCache = [];
+
+    /**
      * @return array<string, array{label: string, dimensions: array<string, array{label: string, pages: list<array<string, mixed>>}>}>
      */
     protected function computeSiteChanges(Workspace $selectedWorkspace, ContentRepository $contentRepository): array
@@ -56,6 +64,8 @@ class WorkspaceController extends NeosWorkspaceController
         $contentGraph = $contentRepository->getContentGraph($selectedWorkspace->workspaceName);
         $baseWorkspaceName = $selectedWorkspace->baseWorkspaceName;
         $baseContentGraph = $baseWorkspaceName === null ? null : $contentRepository->getContentGraph($baseWorkspaceName);
+
+        $changeHistory = $this->contentRepositoryRegistry->buildService($contentRepository->id, new ChangeHistoryFactory());
 
         /** @var array<string, array<string, mixed>> $groups keyed by site name and dimension space point */
         $groups = [];
@@ -116,6 +126,7 @@ class WorkspaceController extends NeosWorkspaceController
             }
 
             $originalNode = $baseSubgraph?->findNodeById($node->aggregateId);
+            $lastChange = $this->lastChange($changeHistory, $selectedWorkspace, $node, $dimensionSpacePoint);
             $nodeType = $contentRepository->getNodeTypeManager()->getNodeType($node->nodeTypeName);
             $groups[$groupKey]['documents'][$documentId]['changes'][] = [
                 'aggregateId' => $node->aggregateId->value,
@@ -126,9 +137,10 @@ class WorkspaceController extends NeosWorkspaceController
                 'isMoved' => $change->moved,
                 'isRemoved' => $change->deleted,
                 'isHidden' => $this->contentChangeRenderer->isHidden($node),
-                'lastModified' => $this->formatDateTime($node->timestamps->lastModified, true),
-                'lastModifiedFull' => $this->formatDateTime($node->timestamps->lastModified, false),
-                'lastModifiedTimestamp' => (string)($node->timestamps->lastModified ?? $node->timestamps->created)->getTimestamp(),
+                'lastModified' => $this->formatDateTime($lastChange['timestamp'], true),
+                'lastModifiedFull' => $this->formatDateTime($lastChange['timestamp'], false),
+                'lastModifiedTimestamp' => (string)$lastChange['timestamp']->getTimestamp(),
+                'lastModifiedBy' => $lastChange['user'],
                 'pagePosition' => $this->positionPath($subgraph, $node, $documentNode->aggregateId),
                 'contentChanges' => $this->contentChangeRenderer->render(
                     $node,
@@ -305,6 +317,38 @@ class WorkspaceController extends NeosWorkspaceController
             }
         }
         return count($a) <=> count($b);
+    }
+
+    /**
+     * The latest event on the node in this workspace; the node's own
+     * timestamps are the fallback when no event can be read.
+     *
+     * @return array{timestamp: \DateTimeImmutable, user: ?string}
+     */
+    private function lastChange(ChangeHistory $changeHistory, Workspace $workspace, Node $node, DimensionSpacePoint $dimensionSpacePoint): array
+    {
+        $change = $changeHistory->lastChange($workspace->currentContentStreamId, $node->aggregateId, $dimensionSpacePoint);
+        if ($change === null) {
+            return ['timestamp' => $node->timestamps->lastModified ?? $node->timestamps->created, 'user' => null];
+        }
+        return ['timestamp' => $change['timestamp'], 'user' => $change['userId'] === null ? null : $this->userLabel($change['userId'])];
+    }
+
+    private function userLabel(string $userId): ?string
+    {
+        // Commands run from the CLI are recorded with this id instead of a user's.
+        if ($userId === 'system') {
+            return $this->labels->own('user.system');
+        }
+        if (!array_key_exists($userId, $this->userLabelCache)) {
+            try {
+                $user = $this->userService->findUserById(UserId::fromString($userId));
+            } catch (\Throwable) {
+                $user = null;
+            }
+            $this->userLabelCache[$userId] = $user === null ? null : Labels::clean((string)$user->getLabel());
+        }
+        return $this->userLabelCache[$userId];
     }
 
     /**
