@@ -1,5 +1,6 @@
 prototype(CodeQ.WorkspaceReview:Shortcuts) < prototype(Neos.Fusion:Component) {
   @private {
+    features = ${Configuration.setting('CodeQ.WorkspaceReview.features')}
     t = ${I18n.id('').source('Main').package('CodeQ.WorkspaceReview')}
   }
 
@@ -28,8 +29,12 @@ prototype(CodeQ.WorkspaceReview:Shortcuts) < prototype(Neos.Fusion:Component) {
             <dt><kbd>[</kbd></dt><dd><CodeQ.WorkspaceReview:Translate id="shortcuts.previousChange"/></dd>
             <dt><kbd>Esc</kbd></dt><dd><CodeQ.WorkspaceReview:Translate id="shortcuts.backToPage"/></dd>
             <dt class="codeq-review-shortcuts__heading"><CodeQ.WorkspaceReview:Translate id="shortcuts.groupReview"/></dt>
-            <dt><kbd>V</kbd></dt><dd><CodeQ.WorkspaceReview:Translate id="shortcuts.toggleReviewed"/></dd>
-            <dt><kbd>D</kbd></dt><dd><CodeQ.WorkspaceReview:Translate id="shortcuts.toggleMode"/></dd>
+            <Neos.Fusion:Fragment @if={private.features.reviewedToggle}>
+              <dt><kbd>V</kbd></dt><dd><CodeQ.WorkspaceReview:Translate id="shortcuts.toggleReviewed"/></dd>
+            </Neos.Fusion:Fragment>
+            <Neos.Fusion:Fragment @if={private.features.visualCompare}>
+              <dt><kbd>D</kbd></dt><dd><CodeQ.WorkspaceReview:Translate id="shortcuts.toggleMode"/></dd>
+            </Neos.Fusion:Fragment>
             <dt><kbd>?</kbd></dt><dd><CodeQ.WorkspaceReview:Translate id="shortcuts.help"/></dd>
           </dl>
         </div>

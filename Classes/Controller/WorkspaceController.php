@@ -44,6 +44,9 @@ class WorkspaceController extends NeosWorkspaceController
     #[Flow\Inject]
     protected Labels $labels;
 
+    #[Flow\InjectConfiguration(path: 'features.visualCompare', package: 'CodeQ.WorkspaceReview')]
+    protected bool $visualCompareEnabled = true;
+
     /**
      * Sibling ids per subgraph and parent, the base of all page-order sorting.
      *
@@ -212,8 +215,8 @@ class WorkspaceController extends NeosWorkspaceController
             'isMoved' => false,
             'isRemoved' => false,
             'isHidden' => $this->contentChangeRenderer->isHidden($documentNode),
-            'previewUri' => $this->previewUri($address),
-            'livePreviewUri' => $workspace->baseWorkspaceName === null
+            'previewUri' => $this->visualCompareEnabled ? $this->previewUri($address) : null,
+            'livePreviewUri' => !$this->visualCompareEnabled || $workspace->baseWorkspaceName === null
                 ? null
                 : $this->previewUri(NodeAddress::create($contentRepository->id, $workspace->baseWorkspaceName, $documentNode->dimensionSpacePoint, $documentNode->aggregateId)),
             'changes' => [],

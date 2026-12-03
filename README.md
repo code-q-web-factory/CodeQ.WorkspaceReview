@@ -35,6 +35,22 @@ composer require codeq/workspace-review
 ./flow flow:cache:flush
 ```
 
+### Turning features off
+
+The reviewed marks and the visual compare are on by default and can each be switched off:
+
+```yaml
+CodeQ:
+  WorkspaceReview:
+    features:
+      reviewedToggle: false
+      visualCompare: false
+```
+
+Without `reviewedToggle` the page headers have no **Reviewed** button, the sidebar shows no progress and **V** does nothing. Marks stored earlier in the browser are ignored. Editors can mistake the marks for a choice of what gets published, which they are not.
+
+Without `visualCompare` the review shows the change list only, **D** does nothing and the preview endpoint answers 404. The visual compare renders every changed page in the workspace, and edited pages a second time from the base workspace, as pages scroll into view. On a weak server a large review can saturate it.
+
 ## What reviewers see
 
 Every changed node becomes one card with one entry for each effect publishing would have. Cards are grouped beneath their page header, without a separate per-page change summary. When no renderable property changed, the card explains why instead of staying empty.

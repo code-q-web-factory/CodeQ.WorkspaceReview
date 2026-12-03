@@ -1,3 +1,11 @@
+CodeQ:
+  WorkspaceReview:
+    features:
+      # The "Reviewed" toggle per page, with the progress in the sidebar.
+      reviewedToggle: true
+      # Renders every changed page in a frame, twice for edited pages.
+      visualCompare: true
+
 Neos:
   Neos:
     modules:

@@ -95,10 +95,14 @@
 
         const modeButtons = Array.from(review.querySelectorAll('[data-review-mode]'));
         const legendRow = review.querySelector('[data-review-legend]');
+        // Both features can be switched off in the settings, which leaves out their markup.
+        const visualEnabled = modeButtons.length > 0;
+        const reviewedEnabled = toggles.some(Boolean);
         const collapsed = pages.map(() => false);
         let mode = readMode();
 
         function readMode() {
+            if (!visualEnabled) return 'unified';
             try {
                 return window.localStorage.getItem(MODE_STORAGE_KEY) === 'visual' ? 'visual' : 'unified';
             } catch (error) {
@@ -251,7 +255,7 @@
             toggle.addEventListener('click', () => setReviewed(index, !reviewed[index]));
         });
 
-        restoreReviewed();
+        if (reviewedEnabled) restoreReviewed();
 
         /* visual compare ------------------------------------------------------- */
 
@@ -713,10 +717,12 @@
                     else if (context.change > 0) focusChange(context.index, context.change - 1);
                     return;
                 case 'v':
+                    if (!reviewedEnabled) return;
                     event.preventDefault();
                     setReviewed(context.index, !reviewed[context.index]);
                     return;
                 case 'd':
+                    if (!visualEnabled) return;
                     event.preventDefault();
                     setMode(mode === 'visual' ? 'unified' : 'visual', true);
                     if (!context.inSidebar) pages[context.index].focus({preventScroll: true});

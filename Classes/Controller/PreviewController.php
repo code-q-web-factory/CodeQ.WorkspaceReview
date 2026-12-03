@@ -44,8 +44,14 @@ class PreviewController extends ActionController
     #[Flow\Inject]
     protected UserService $userService;
 
+    #[Flow\InjectConfiguration(path: 'features.visualCompare')]
+    protected bool $visualCompareEnabled = true;
+
     public function showAction(string $node): void
     {
+        if (!$this->visualCompareEnabled) {
+            $this->throwStatus(404);
+        }
         $nodeAddress = NodeAddress::fromJsonString($node);
         $permissions = $this->authorizationService->getWorkspacePermissions(
             $nodeAddress->contentRepositoryId,
