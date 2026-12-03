@@ -15,6 +15,7 @@ use Neos\ContentRepository\Core\Feature\ContentStreamEventStreamName;
 use Neos\ContentRepository\Core\SharedModel\Node\NodeAggregateId;
 use Neos\ContentRepository\Core\SharedModel\Workspace\ContentStreamId;
 use Neos\EventStore\EventStoreInterface;
+use Neos\EventStore\Model\Event\SequenceNumber;
 use Neos\Flow\Annotations as Flow;
 
 /**
@@ -36,65 +37,85 @@ final class ChangeHistory implements ContentRepositoryServiceInterface
     private const POINT_SET_KEYS = ['affectedDimensionSpacePoints', 'affectedCoveredDimensionSpacePoints', 'affectedOccupiedDimensionSpacePoints', 'affectedSourceOriginDimensionSpacePoints', 'coveredDimensionSpacePoints'];
 
     /**
-     * @var array<string, array<string, list<array{timestamp: \DateTimeImmutable, userId: ?string, points: ?list<string>}>>>
+     * @param int $batchSize events per query; the store loads a whole query into memory
      */
-    private array $entriesByContentStream = [];
-
     public function __construct(
         private readonly EventStoreInterface $eventStore,
+        private readonly int $batchSize = 500,
     ) {
     }
 
-    /**
-     * @return array{timestamp: \DateTimeImmutable, userId: ?string}|null the latest change of the node in that dimension
-     */
-    public function lastChange(ContentStreamId $contentStreamId, NodeAggregateId $nodeAggregateId, DimensionSpacePoint $dimensionSpacePoint): ?array
+    public static function key(NodeAggregateId $nodeAggregateId, DimensionSpacePoint $dimensionSpacePoint): string
     {
-        $entries = $this->entries($contentStreamId)[$nodeAggregateId->value] ?? [];
-        $latest = null;
-        foreach ($entries as $entry) {
-            if ($entry['points'] !== null && !in_array($dimensionSpacePoint->hash, $entry['points'], true)) {
-                continue;
-            }
-            if ($latest === null || $entry['timestamp'] >= $latest['timestamp']) {
-                $latest = $entry;
-            }
-        }
-        return $latest === null ? null : ['timestamp' => $latest['timestamp'], 'userId' => $latest['userId']];
+        return $nodeAggregateId->value . '@' . $dimensionSpacePoint->hash;
     }
 
     /**
-     * @return array<string, list<array{timestamp: \DateTimeImmutable, userId: ?string, points: ?list<string>}>>
+     * The latest change of each given node in its dimension. The stream is read
+     * from its end and only until every node is found.
+     *
+     * @param iterable<array{NodeAggregateId, DimensionSpacePoint}> $nodes
+     * @return array<string, array{timestamp: \DateTimeImmutable, userId: ?string}> keyed by {@see self::key()}
      */
-    private function entries(ContentStreamId $contentStreamId): array
+    public function lastChanges(ContentStreamId $contentStreamId, iterable $nodes): array
     {
-        if (isset($this->entriesByContentStream[$contentStreamId->value])) {
-            return $this->entriesByContentStream[$contentStreamId->value];
+        /** @var array<string, array<string, true>> $pending dimension space point hashes by node */
+        $pending = [];
+        $remaining = 0;
+        foreach ($nodes as [$nodeAggregateId, $dimensionSpacePoint]) {
+            if (!isset($pending[$nodeAggregateId->value][$dimensionSpacePoint->hash])) {
+                $pending[$nodeAggregateId->value][$dimensionSpacePoint->hash] = true;
+                $remaining++;
+            }
         }
-        $entries = [];
+
+        $found = [];
         try {
-            $stream = $this->eventStore->load(ContentStreamEventStreamName::fromContentStreamId($contentStreamId)->getEventStreamName());
-            foreach ($stream as $envelope) {
-                $metadata = $envelope->event->metadata;
-                $timestamp = $metadata === null ? null : InitiatingEventMetadata::getInitiatingTimestamp($metadata);
-                if ($timestamp === null) {
-                    continue;
+            $stream = $this->eventStore->load(ContentStreamEventStreamName::fromContentStreamId($contentStreamId)->getEventStreamName())->backwards();
+            $before = null;
+            while ($remaining > 0) {
+                $page = ($before === null ? $stream : $stream->withMaximumSequenceNumber($before))->limit($this->batchSize);
+                $count = 0;
+                $last = null;
+                foreach ($page as $envelope) {
+                    $count++;
+                    $last = $envelope->sequenceNumber->value;
+                    $payload = json_decode($envelope->event->data->value, true);
+                    $nodeId = is_array($payload) ? ($payload['nodeAggregateId'] ?? null) : null;
+                    if (!is_string($nodeId) || !isset($pending[$nodeId])) {
+                        continue;
+                    }
+                    $metadata = $envelope->event->metadata;
+                    $timestamp = $metadata === null ? null : InitiatingEventMetadata::getInitiatingTimestamp($metadata);
+                    if ($timestamp === null) {
+                        continue;
+                    }
+                    $userId = $metadata->get(InitiatingEventMetadata::INITIATING_USER_ID);
+                    $points = self::dimensionSpacePointHashes($payload);
+                    foreach (array_keys($pending[$nodeId]) as $hash) {
+                        if ($points !== null && !in_array($hash, $points, true)) {
+                            continue;
+                        }
+                        $found[$nodeId . '@' . $hash] = ['timestamp' => $timestamp, 'userId' => is_string($userId) ? $userId : null];
+                        unset($pending[$nodeId][$hash]);
+                        $remaining--;
+                    }
+                    if ($pending[$nodeId] === []) {
+                        unset($pending[$nodeId]);
+                    }
+                    if ($remaining === 0) {
+                        break;
+                    }
                 }
-                $payload = json_decode($envelope->event->data->value, true);
-                if (!is_array($payload) || !is_string($payload['nodeAggregateId'] ?? null)) {
-                    continue;
+                if ($count < $this->batchSize || $last === null || $last <= 1) {
+                    break;
                 }
-                $userId = $metadata->get(InitiatingEventMetadata::INITIATING_USER_ID);
-                $entries[$payload['nodeAggregateId']][] = [
-                    'timestamp' => $timestamp,
-                    'userId' => is_string($userId) ? $userId : null,
-                    'points' => self::dimensionSpacePointHashes($payload),
-                ];
+                $before = SequenceNumber::fromInteger($last - 1);
             }
         } catch (\Throwable) {
-            $entries = [];
+            // What was found so far stays valid; the rest falls back to the node.
         }
-        return $this->entriesByContentStream[$contentStreamId->value] = $entries;
+        return $found;
     }
 
     /**

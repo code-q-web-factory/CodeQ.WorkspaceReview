@@ -72,6 +72,8 @@ class WorkspaceController extends NeosWorkspaceController
 
         /** @var array<string, array<string, mixed>> $groups keyed by site name and dimension space point */
         $groups = [];
+        /** @var list<array{string, string, int, Node, DimensionSpacePoint}> $undated changes whose time is read below */
+        $undated = [];
         foreach ($this->getChangesFromWorkspace($selectedWorkspace, $contentRepository) as $change) {
             $dimensionSpacePoint = $this->dimensionSpacePointOf($change, $contentRepository, $selectedWorkspace->workspaceName);
             if ($dimensionSpacePoint === null) {
@@ -129,7 +131,7 @@ class WorkspaceController extends NeosWorkspaceController
             }
 
             $originalNode = $baseSubgraph?->findNodeById($node->aggregateId);
-            $lastChange = $this->lastChange($changeHistory, $selectedWorkspace, $node, $dimensionSpacePoint);
+            $undated[] = [$groupKey, $documentId, count($groups[$groupKey]['documents'][$documentId]['changes']), $node, $dimensionSpacePoint];
             $nodeType = $contentRepository->getNodeTypeManager()->getNodeType($node->nodeTypeName);
             $groups[$groupKey]['documents'][$documentId]['changes'][] = [
                 'aggregateId' => $node->aggregateId->value,
@@ -140,10 +142,6 @@ class WorkspaceController extends NeosWorkspaceController
                 'isMoved' => $change->moved,
                 'isRemoved' => $change->deleted,
                 'isHidden' => $this->contentChangeRenderer->isHidden($node),
-                'lastModified' => $this->formatDateTime($lastChange['timestamp'], true),
-                'lastModifiedFull' => $this->formatDateTime($lastChange['timestamp'], false),
-                'lastModifiedTimestamp' => (string)$lastChange['timestamp']->getTimestamp(),
-                'lastModifiedBy' => $lastChange['user'],
                 'pagePosition' => $this->positionPath($subgraph, $node, $documentNode->aggregateId),
                 'contentChanges' => $this->contentChangeRenderer->render(
                     $node,
@@ -154,6 +152,21 @@ class WorkspaceController extends NeosWorkspaceController
                     $change->deleted,
                     $change->moved,
                 ),
+            ];
+        }
+
+        // Read in one pass after the loop, so the history stops once every change is dated.
+        $lastChanges = $changeHistory->lastChanges(
+            $selectedWorkspace->currentContentStreamId,
+            array_map(static fn (array $item) => [$item[3]->aggregateId, $item[4]], $undated),
+        );
+        foreach ($undated as [$groupKey, $documentId, $index, $node, $dimensionSpacePoint]) {
+            $lastChange = $this->lastChange($lastChanges[ChangeHistory::key($node->aggregateId, $dimensionSpacePoint)] ?? null, $node);
+            $groups[$groupKey]['documents'][$documentId]['changes'][$index] += [
+                'lastModified' => $this->formatDateTime($lastChange['timestamp'], true),
+                'lastModifiedFull' => $this->formatDateTime($lastChange['timestamp'], false),
+                'lastModifiedTimestamp' => (string)$lastChange['timestamp']->getTimestamp(),
+                'lastModifiedBy' => $lastChange['user'],
             ];
         }
 
@@ -328,9 +341,11 @@ class WorkspaceController extends NeosWorkspaceController
      *
      * @return array{timestamp: \DateTimeImmutable, user: ?string}
      */
-    private function lastChange(ChangeHistory $changeHistory, Workspace $workspace, Node $node, DimensionSpacePoint $dimensionSpacePoint): array
+    /**
+     * @param array{timestamp: \DateTimeImmutable, userId: ?string}|null $change
+     */
+    private function lastChange(?array $change, Node $node): array
     {
-        $change = $changeHistory->lastChange($workspace->currentContentStreamId, $node->aggregateId, $dimensionSpacePoint);
         if ($change === null) {
             return ['timestamp' => $node->timestamps->lastModified ?? $node->timestamps->created, 'user' => null];
         }

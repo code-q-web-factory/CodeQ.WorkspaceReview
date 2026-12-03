@@ -47,8 +47,8 @@ class ChangeHistoryTest extends TestCase
             'succeedingSiblingsForCoverage' => [['dimensionSpacePoint' => ['language' => 'de'], 'nodeAggregateId' => null]],
         ], '2026-12-03T10:00:00+00:00', 'system');
 
-        $german = $this->history()->lastChange($this->contentStreamId, NodeAggregateId::fromString('a'), DimensionSpacePoint::fromArray(['language' => 'de']));
-        $french = $this->history()->lastChange($this->contentStreamId, NodeAggregateId::fromString('a'), DimensionSpacePoint::fromArray(['language' => 'fr']));
+        $german = $this->lastChange('a', 'de');
+        $french = $this->lastChange('a', 'fr');
 
         self::assertSame(['2026-12-03T10:00:00+00:00', 'system'], [$german['timestamp']->format(DATE_ATOM), $german['userId']]);
         self::assertSame(['2026-12-02T10:00:00+00:00', 'user-2'], [$french['timestamp']->format(DATE_ATOM), $french['userId']]);
@@ -58,21 +58,41 @@ class ChangeHistoryTest extends TestCase
     {
         $this->append('NodeAggregateNameWasChanged', ['nodeAggregateId' => 'a'], '2026-12-01T10:00:00+00:00', 'user-1');
 
-        $change = $this->history()->lastChange($this->contentStreamId, NodeAggregateId::fromString('a'), DimensionSpacePoint::fromArray(['language' => 'it']));
-
-        self::assertSame('user-1', $change['userId']);
+        self::assertSame('user-1', $this->lastChange('a', 'it')['userId']);
     }
 
     public function testUnknownNodeAndUnreadableEventsYieldNothing(): void
     {
         $this->append('SomethingElse', ['foo' => 'bar'], '2026-12-01T10:00:00+00:00', 'user-1');
 
-        self::assertNull($this->history()->lastChange($this->contentStreamId, NodeAggregateId::fromString('a'), DimensionSpacePoint::fromArray(['language' => 'de'])));
+        self::assertNull($this->lastChange('a', 'de'));
     }
 
-    private function history(): ChangeHistory
+    public function testNodesAreFoundAcrossPages(): void
     {
-        return new ChangeHistory($this->eventStore);
+        $this->append('NodePropertiesWereSet', ['nodeAggregateId' => 'a', 'originDimensionSpacePoint' => ['language' => 'de']], '2026-12-01T10:00:00+00:00', 'user-1');
+        for ($i = 0; $i < 5; $i++) {
+            $this->append('NodePropertiesWereSet', ['nodeAggregateId' => 'b', 'originDimensionSpacePoint' => ['language' => 'de']], '2026-12-02T10:0' . $i . ':00+00:00', 'user-2');
+        }
+
+        $changes = (new ChangeHistory($this->eventStore, 2))->lastChanges($this->contentStreamId, [
+            [NodeAggregateId::fromString('a'), DimensionSpacePoint::fromArray(['language' => 'de'])],
+            [NodeAggregateId::fromString('b'), DimensionSpacePoint::fromArray(['language' => 'de'])],
+        ]);
+
+        self::assertSame('user-1', $changes['a@' . DimensionSpacePoint::fromArray(['language' => 'de'])->hash]['userId']);
+        self::assertSame('2026-12-02T10:04:00+00:00', $changes['b@' . DimensionSpacePoint::fromArray(['language' => 'de'])->hash]['timestamp']->format(DATE_ATOM));
+    }
+
+    /**
+     * @return array{timestamp: \DateTimeImmutable, userId: ?string}|null
+     */
+    private function lastChange(string $nodeAggregateId, string $language): ?array
+    {
+        $node = NodeAggregateId::fromString($nodeAggregateId);
+        $dimensionSpacePoint = DimensionSpacePoint::fromArray(['language' => $language]);
+        $changes = (new ChangeHistory($this->eventStore))->lastChanges($this->contentStreamId, [[$node, $dimensionSpacePoint]]);
+        return $changes[ChangeHistory::key($node, $dimensionSpacePoint)] ?? null;
     }
 
     /**
