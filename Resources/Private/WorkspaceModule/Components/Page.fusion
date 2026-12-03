@@ -103,6 +103,28 @@ prototype(CodeQ.WorkspaceReview:Page) < prototype(Neos.Fusion:Component) {
               >
                 <i class="fas fa-pencil-alt icon-white"></i>
               </a>
+              <Neos.Workspace.Ui:Component.Button
+                title={props.canPublishToWorkspace ? private.core.id('workspaces.discardAllChangesInThisDocument').translate() : private.core.id('workspaces.changes.noPermissionToPublishToWorkspace').translate()}
+                icon="fas fa-trash-alt icon-white"
+                isDanger={true}
+                disabled={!props.canPublishToWorkspace}
+                attributes.hx-post={private.discardDocumentUri}
+                attributes.hx-params="none"
+                attributes.hx-select="#workspace-module-content"
+                attributes.hx-target="#workspace-module-content"
+                attributes.hx-swap="outerHTML"
+              />
+              <Neos.Workspace.Ui:Component.Button
+                title={props.canPublishToBaseWorkspace ? private.core.id('workspaces.publishAllChangesInThisDocument').translate() : private.core.id('workspaces.changes.noPermissionToPublishToBaseWorkspace').translate()}
+                icon="fas fa-check icon-white"
+                isSuccess={true}
+                disabled={!props.canPublishToBaseWorkspace}
+                attributes.hx-post={private.publishDocumentUri}
+                attributes.hx-params="none"
+                attributes.hx-select="#workspace-module-content"
+                attributes.hx-target="#workspace-module-content"
+                attributes.hx-swap="outerHTML"
+              />
             </div>
           </div>
         </td>
@@ -111,28 +133,6 @@ prototype(CodeQ.WorkspaceReview:Page) < prototype(Neos.Fusion:Component) {
             <button type="button" class="neos-button" data-review-fold aria-expanded="true">
               <i class="fold-toggle fas fa-chevron-up icon-white"></i>
             </button>
-            <Neos.Workspace.Ui:Component.Button
-              title={props.canPublishToBaseWorkspace ? private.core.id('workspaces.publishAllChangesInThisDocument').translate() : private.core.id('workspaces.changes.noPermissionToPublishToBaseWorkspace').translate()}
-              icon="fas fa-check icon-white"
-              isSuccess={true}
-              disabled={!props.canPublishToBaseWorkspace}
-              attributes.hx-post={private.publishDocumentUri}
-              attributes.hx-params="none"
-              attributes.hx-select="#workspace-module-content"
-              attributes.hx-target="#workspace-module-content"
-              attributes.hx-swap="outerHTML"
-            />
-            <Neos.Workspace.Ui:Component.Button
-              title={props.canPublishToWorkspace ? private.core.id('workspaces.discardAllChangesInThisDocument').translate() : private.core.id('workspaces.changes.noPermissionToPublishToWorkspace').translate()}
-              icon="fas fa-trash-alt icon-white"
-              isDanger={true}
-              disabled={!props.canPublishToWorkspace}
-              attributes.hx-post={private.discardDocumentUri}
-              attributes.hx-params="none"
-              attributes.hx-select="#workspace-module-content"
-              attributes.hx-target="#workspace-module-content"
-              attributes.hx-swap="outerHTML"
-            />
           </div>
         </td>
       </tr>

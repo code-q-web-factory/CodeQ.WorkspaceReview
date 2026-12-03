@@ -965,6 +965,20 @@
     margin: 0;
 }
 
+/* Publish and discard look like their neighbours until hovered. */
+.neos.neos-module .codeq-review-page__actions .neos-button-success,
+.neos.neos-module .codeq-review-page__actions .neos-button-danger {
+    background-color: #3f3f3f;
+}
+
+.neos.neos-module .codeq-review-page__actions .neos-button-success:hover:not([disabled]) {
+    background-color: #00a338;
+}
+
+.neos.neos-module .codeq-review-page__actions .neos-button-danger:hover:not([disabled]) {
+    background-color: #ff460d;
+}
+
 .neos.neos-module .codeq-review-table td.neos-content-change {
     padding: 0 16px;
     background-color: #eee;
@@ -1230,14 +1244,3 @@
     background-color: #00adee;
 }
 
-.neos.neos-module .codeq-review-page__side .neos-button-success:hover:not([disabled]) {
-    background-color: #00a338;
-}
-
-.neos.neos-module .codeq-review-page__side .neos-button-danger:hover:not([disabled]) {
-    background-color: #ff460d;
-}
-
-.neos.neos-module .codeq-review-page__side .neos-button + .neos-button {
-    margin-top: 0;
-}
