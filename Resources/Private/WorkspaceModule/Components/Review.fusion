@@ -50,6 +50,11 @@ prototype(CodeQ.WorkspaceReview:Review) < prototype(Neos.Fusion:Component) {
       </nav>
       <div class="codeq-review-stream">
         <table class="neos-table codeq-review-table">
+          <colgroup>
+            <col class="codeq-review-table__check"/>
+            <col/>
+            <col class="codeq-review-table__action"/>
+          </colgroup>
           <thead>
             <tr class="codeq-review-toolbar">
               <th class="check neos-priority1">

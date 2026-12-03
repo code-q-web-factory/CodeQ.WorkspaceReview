@@ -18,6 +18,13 @@ prototype(CodeQ.WorkspaceReview:Page) < prototype(Neos.Fusion:Component) {
       action = 'index'
       arguments.node = ${props.page.document.nodeAddress}
     }
+    previewUri = Neos.Fusion:ActionUri {
+      request = ${request.mainRequest}
+      package = 'Neos.Neos'
+      controller = 'Frontend\\Node'
+      action = 'preview'
+      arguments.node = ${props.page.document.nodeAddress}
+    }
     discardDocumentUri = Neos.Fusion:ActionUri {
       action = 'discardDocument'
       format = 'htmx'
@@ -79,40 +86,51 @@ prototype(CodeQ.WorkspaceReview:Page) < prototype(Neos.Fusion:Component) {
               </button>
               <a
                 @if.notRemoved={!private.document.isRemoved}
-                href={private.openInBackendUri}
+                href={private.previewUri}
                 target="_blank"
                 class="neos-button"
                 title={private.core.id('workspaces.openPageInWorkspace').arguments([props.selectedWorkspaceLabel]).translate()}
               >
+                <i class="fas fa-external-link-alt icon-white"></i>
+              </a>
+              <a
+                @if.notRemoved={!private.document.isRemoved}
+                href={private.openInBackendUri}
+                target="_blank"
+                class="neos-button"
+                title={I18n.id('edit').source('Main').package('Neos.Neos').translate()}
+              >
                 <i class="fas fa-pencil-alt icon-white"></i>
               </a>
-              <Neos.Workspace.Ui:Component.Button
-                title={props.canPublishToWorkspace ? private.core.id('workspaces.discardAllChangesInThisDocument').translate() : private.core.id('workspaces.changes.noPermissionToPublishToWorkspace').translate()}
-                icon="fas fa-trash-alt icon-white"
-                isDanger
-                disabled={!props.canPublishToWorkspace}
-                attributes.hx-post={private.discardDocumentUri}
-                attributes.hx-params="none"
-                attributes.hx-select="#workspace-module-content"
-                attributes.hx-target="#workspace-module-content"
-                attributes.hx-swap="outerHTML"
-              />
-              <Neos.Workspace.Ui:Component.Button
-                title={props.canPublishToBaseWorkspace ? private.core.id('workspaces.publishAllChangesInThisDocument').translate() : private.core.id('workspaces.changes.noPermissionToPublishToBaseWorkspace').translate()}
-                icon="fas fa-check icon-white"
-                isSuccess
-                disabled={!props.canPublishToBaseWorkspace}
-                attributes.hx-post={private.publishDocumentUri}
-                attributes.hx-params="none"
-                attributes.hx-select="#workspace-module-content"
-                attributes.hx-target="#workspace-module-content"
-                attributes.hx-swap="outerHTML"
-              />
             </div>
           </div>
         </td>
         <td class="neos-action neos-folder">
-          <i class="fold-toggle fas fa-chevron-up icon-white"></i>
+          <div class="codeq-review-page__side">
+            <button type="button" class="neos-button" data-review-fold aria-expanded="true">
+              <i class="fold-toggle fas fa-chevron-up icon-white"></i>
+            </button>
+            <Neos.Workspace.Ui:Component.Button
+              title={props.canPublishToBaseWorkspace ? private.core.id('workspaces.publishAllChangesInThisDocument').translate() : private.core.id('workspaces.changes.noPermissionToPublishToBaseWorkspace').translate()}
+              icon="fas fa-check icon-white"
+              disabled={!props.canPublishToBaseWorkspace}
+              attributes.hx-post={private.publishDocumentUri}
+              attributes.hx-params="none"
+              attributes.hx-select="#workspace-module-content"
+              attributes.hx-target="#workspace-module-content"
+              attributes.hx-swap="outerHTML"
+            />
+            <Neos.Workspace.Ui:Component.Button
+              title={props.canPublishToWorkspace ? private.core.id('workspaces.discardAllChangesInThisDocument').translate() : private.core.id('workspaces.changes.noPermissionToPublishToWorkspace').translate()}
+              icon="fas fa-trash-alt icon-white"
+              disabled={!props.canPublishToWorkspace}
+              attributes.hx-post={private.discardDocumentUri}
+              attributes.hx-params="none"
+              attributes.hx-select="#workspace-module-content"
+              attributes.hx-target="#workspace-module-content"
+              attributes.hx-swap="outerHTML"
+            />
+          </div>
         </td>
       </tr>
       <tr
@@ -124,11 +142,12 @@ prototype(CodeQ.WorkspaceReview:Page) < prototype(Neos.Fusion:Component) {
         data-review-document-removed={private.document.isRemoved ? 'true' : 'false'}
         hidden
       >
-        <td colspan="3" class="codeq-review-visual__cell">
+        <td colspan="2" class="codeq-review-visual__cell">
           <div class="codeq-review-visual__frame">
             <p class="codeq-review-visual__status" data-review-visual-status><CodeQ.WorkspaceReview:Translate id="visual.loading"/></p>
           </div>
         </td>
+        <td class="neos-action"></td>
       </tr>
       <Neos.Fusion:Loop items={private.document.changes} itemName="change">
         <CodeQ.WorkspaceReview:ChangeRow change={change} anchor={props.page.anchor}/>

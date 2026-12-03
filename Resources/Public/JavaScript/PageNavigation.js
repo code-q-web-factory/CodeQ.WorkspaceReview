@@ -117,6 +117,9 @@
         function setCollapsed(index, value) {
             collapsed[index] = value;
             applyRows(index);
+            groups[index].classList.toggle('codeq-review-page--collapsed', value);
+            const fold = pages[index].querySelector('[data-review-fold]');
+            if (fold) fold.setAttribute('aria-expanded', value ? 'false' : 'true');
             const chevron = pages[index].querySelector('.fold-toggle');
             if (chevron) {
                 chevron.classList.toggle('fa-chevron-down', value);
@@ -125,8 +128,8 @@
         }
 
         pages.forEach((page, index) => {
-            const chevron = page.querySelector('.fold-toggle');
-            if (chevron) chevron.addEventListener('click', () => setCollapsed(index, !collapsed[index]));
+            const fold = page.querySelector('[data-review-fold]');
+            if (fold) fold.addEventListener('click', () => setCollapsed(index, !collapsed[index]));
         });
 
         function setMode(newMode, persist) {
