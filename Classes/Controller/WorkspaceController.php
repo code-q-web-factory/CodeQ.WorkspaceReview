@@ -126,7 +126,8 @@ class WorkspaceController extends NeosWorkspaceController
                 'isMoved' => $change->moved,
                 'isRemoved' => $change->deleted,
                 'isHidden' => $this->contentChangeRenderer->isHidden($node),
-                'lastModified' => $node->timestamps->lastModified?->format('d.m.Y H:i'),
+                'lastModified' => $this->formatDateTime($node->timestamps->lastModified, true),
+                'lastModifiedFull' => $this->formatDateTime($node->timestamps->lastModified, false),
                 'lastModifiedTimestamp' => (string)($node->timestamps->lastModified ?? $node->timestamps->created)->getTimestamp(),
                 'pagePosition' => $this->positionPath($subgraph, $node, $documentNode->aggregateId),
                 'contentChanges' => $this->contentChangeRenderer->render(
@@ -304,6 +305,20 @@ class WorkspaceController extends NeosWorkspaceController
             }
         }
         return count($a) <=> count($b);
+    }
+
+    /**
+     * Timestamps are stored in UTC and shown in the server's timezone. With
+     * $omitTodaysDate a change from today shows only its time.
+     */
+    private function formatDateTime(?\DateTimeImmutable $dateTime, bool $omitTodaysDate): ?string
+    {
+        if ($dateTime === null) {
+            return null;
+        }
+        $local = $dateTime->setTimezone(new \DateTimeZone(date_default_timezone_get()));
+        $isToday = $local->format('Y-m-d') === (new \DateTimeImmutable('now'))->format('Y-m-d');
+        return $local->format($omitTodaysDate && $isToday ? 'H:i' : 'd.m.Y H:i');
     }
 
     private function dimensionLabel(DimensionSpacePoint $dimensionSpacePoint, ContentRepository $contentRepository): string

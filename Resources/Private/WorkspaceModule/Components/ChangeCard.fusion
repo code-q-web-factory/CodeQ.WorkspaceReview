@@ -10,7 +10,7 @@ prototype(CodeQ.WorkspaceReview:ChangeCard) < prototype(Neos.Fusion:Component) {
         <span @if={!props.change.isRemoved && props.change.isNew} class="codeq-review-badge codeq-review-badge--created"><CodeQ.WorkspaceReview:Translate id="status.created"/></span>
         <span @if={!props.change.isRemoved && props.change.isMoved} class="codeq-review-badge codeq-review-badge--moved"><CodeQ.WorkspaceReview:Translate id="status.moved"/></span>
         <span @if={!props.change.isRemoved && props.change.isHidden} class="codeq-review-badge codeq-review-badge--hidden"><CodeQ.WorkspaceReview:Translate id="status.hidden"/></span>
-        <span @if={props.change.lastModified} class="codeq-review-change__meta">
+        <span @if={props.change.lastModified} class="codeq-review-change__meta" title={props.change.lastModifiedFull}>
           <i class="fas fa-clock"></i> {props.change.lastModified}
         </span>
       </div>
