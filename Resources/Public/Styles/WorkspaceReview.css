@@ -985,6 +985,11 @@
     color: #252525;
 }
 
+/* The core module zeroes this with !important. */
+.neos.neos-module #workspaceReview .codeq-review-table td.neos-content-change {
+    padding-left: 12px !important;
+}
+
 .neos.neos-module .codeq-review-table tr.neos-change + tr.neos-change td.neos-content-change {
     border-top: 1px solid #ddd;
 }
